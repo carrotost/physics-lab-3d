@@ -1,0 +1,24 @@
+# Local environment variables
+.env
+.env.*
+*.env
+*.env.*
+!.env.example
+
+# Credentials and private keys
+.npmrc
+.netrc
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+*service_role*.json
+
+# Local tooling and OS files
+node_modules/
+.supabase/
+supabase/.temp/
+.DS_Store
+Thumbs.db

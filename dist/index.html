@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D 물리 실험실 · 눈으로 배우는 물리</title><meta name="description" content="수레를 부딪치고, 물을 채우고, 용수철을 당겨 보세요. 여덟 가지 3D 실험으로 물리 법칙을 직접 확인합니다.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1421;color:#ecf6ff;font:16px system-ui,sans-serif}main{max-width:1090px;margin:auto;padding:32px 20px}h1{margin:0;font-size:clamp(32px,6vw,52px)}p{color:#acc1d4;line-height:1.6}nav,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}button{cursor:pointer;background:#1e3349;color:inherit;border:1px solid #3a536c;padding:10px 14px;border-radius:8px;font:inherit}button[aria-pressed=true],#play{background:#5fe0cf;color:#10232a;border-color:#5fe0cf;font-weight:700}button:focus-visible,input:focus-visible{outline:3px solid #ffcd82;outline-offset:3px}.layout{display:grid;grid-template-columns:1fr 290px;gap:14px}.panel{min-width:0;background:#142235;border:1px solid #30465b;border-radius:14px;padding:16px}canvas{touch-action:none;cursor:grab;display:block;width:100%;aspect-ratio:2/1;background:#0e1b2b;border-radius:8px}label{display:block;margin:14px 0;color:#d4e7f5}input[type=range]{display:block;width:100%;accent-color:#5fe0cf;margin:8px 0}output{float:right;color:#80efdf}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}.metric{background:#0e1b2b;padding:10px;border-radius:7px;font-size:14px}.metric strong{display:block;color:#80efdf;margin-top:4px;font-size:18px}h2{margin:0 0 10px;font-size:20px}#status{min-height:1.4em}#records{padding-left:20px}#records li{margin:8px 0} @media(max-width:730px){.layout{grid-template-columns:1fr}main{padding:20px 12px}}
+
+body{font-family:"Source Sans 3","Malgun Gothic",system-ui,sans-serif;background:radial-gradient(ellipse at 14% 0%,#183745 0,transparent 42%),#0b1421;min-height:100vh;word-break:keep-all}
+main{max-width:1240px;padding-top:clamp(24px,4vw,54px)}
+h1{letter-spacing:-.055em}main>p{max-width:54ch;font-size:1.06rem}
+nav{padding:12px 0 18px;border-bottom:1px solid #375061}
+nav button{border-radius:22px;font-size:.93rem}
+button{min-height:44px;transition:background .15s}
+button:hover{border-color:#81e5d6}
+.panel{padding:clamp(14px,2vw,26px);box-shadow:0 12px 30px #06101933}
+#title{line-height:1.4}#guide{min-height:2em}
+#save{width:100%;border-color:#59c6b6;color:#b8fff0}
+#records button{width:100%;text-align:left;overflow-wrap:anywhere}
+#records:empty:after{content:"저장한 조건이 여기에 표시됩니다.";color:#acbfd1}
+#records:empty{padding-left:0}
+summary{cursor:pointer;padding:13px 0;color:#b7cfdf}
+details{margin-top:16px;border-top:1px solid #31465a}
+input[type=range]{min-height:22px}button:focus-visible,summary:focus-visible{outline:3px solid #ffe0a2}
+@media(max-width:730px){nav{display:grid;grid-template-columns:1fr 1fr}nav button{padding:8px;font-size:.88rem}main{padding:20px 10px}.layout{grid-template-columns:minmax(0,1fr)}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#guide{min-height:0}}
+[hidden]{display:none!important}#reading{border-left:3px solid #60d9c4;padding:8px 12px;background:#122c36;color:#e1f5f3}#energySteps button{font-size:.9rem}.lesson{margin:16px 0;padding:clamp(14px,2vw,22px);border:1px solid #38606b;border-radius:12px;background:#102933}.lesson p{margin:0}.lesson #principle{color:#eef6fa;font-size:1.04rem;line-height:1.65}.lesson h3{font-size:clamp(1.32rem,3vw,2rem);margin:14px 0 6px;line-height:1.35;color:#89edda}.lesson #symbols{color:#c2d8e1;line-height:1.6}.worked{border-top:1px solid #38515c;padding-top:12px;margin-top:14px}.worked b{font-size:.84rem;color:#b3ced5}#substitution{white-space:pre-line;font-size:clamp(1rem,2.4vw,1.26rem);color:#ffdc99;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;line-height:1.55;margin-top:4px}#account{margin:0 0 16px}#account form{display:flex;flex-wrap:wrap;align-items:end;gap:10px}#account label{margin:0}#account input{display:block;padding:8px;border:1px solid #5b758a;border-radius:6px;background:#102333;color:#fff;max-width:100%;box-sizing:border-box}#account-status:empty,#status:empty{display:none}</style>
+<main>
+<h1>3D 물리 실험실</h1>
+<p>수레를 부딪치고, 물을 채우고, 용수철을 당겨 보세요. 여덟 가지 실험에서 조건을 바꾸며 물리 법칙을 눈으로 확인할 수 있습니다.</p>
+<section id="account" class="panel" aria-label="실험 계정" hidden>
+<form id="account-form" hidden>
+<label>이메일<input name="email" type="email" autocomplete="email" required></label>
+<label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
+<button type="submit" value="login">로그인</button>
+<button type="submit" value="signup">회원가입</button>
+</form>
+<div id="signed-in" hidden><span id="account-email"></span> <button id="logout" type="button">로그아웃</button></div>
+<p id="account-status" role="status"></p>
+</section>
+<nav aria-label="실험 선택" id="tabs"></nav>
+<div class="layout">
+<section class="panel">
+<h2 id="title"></h2>
+<section class="lesson" aria-label="원리와 계산식">
+<p id="principle"></p><h3 id="rule"></h3><p id="symbols"></p>
+<div class="worked"><b>현재 실험값으로 계산하면</b><div id="substitution"></div></div></section>
+<p id="guide"></p><canvas id="scene" width="720" height="360" role="img" aria-label="실험 모형. 계산 결과는 아래에 표시됩니다."></canvas><div class="actions"><button id="zoomIn">확대</button><button id="zoomOut">축소</button><button id="homeView">기본 시점</button></div><small>모형을 드래그해 회전하세요. 휠 또는 버튼으로 확대할 수 있습니다.</small>
+<label>실험 진행 <output id="progress"></output><input id="seek" type="range" min="0" max="1000" value="0"></label>
+<div class="actions"><button id="play">재생</button><button id="reset">처음으로</button></div>
+<div id="energySteps" class="actions" hidden><button data-height="1">출발점</button><button data-height="0.5">절반 높이</button><button data-height="0">충돌 직전</button></div><div class="metrics" id="metrics"></div><p id="reading" hidden></p>
+<details><summary>모형의 가정과 추가 설명</summary><p id="theory"></p></details>
+</section>
+<section class="panel">
+<h2>실험 조건</h2>
+<div id="controls"></div>
+<button id="save">현재 조건 저장</button>
+<p id="status" role="status"></p>
+<h2>저장한 실험</h2>
+<small id="record-scope">이 브라우저에 저장한 최근 실험 12개</small><ol id="records"></ol>
+</section>
+</div>
+</main>
+<script type="module">
+import { createExperimentAccount } from './experiment-account.js';
+
+const experiments = {
+  pascal: {
+    name:'파스칼의 원리',
+    fields:[['입력 힘','N',20,300,10,100],['입력 피스톤 면적','cm²',5,50,1,10],['출력 피스톤 면적','cm²',5,80,1,50],['최대 입력 이동 거리','cm',1,8,0.5,5]],
+    theory:'갇힌 액체에 가한 압력 변화는 액체 전체에 전달됩니다. 추가 압력 Δp = F₁/A₁, 출력 힘 F₂ = ΔpA₂. 부피 보존에 따라 A₁x₁ = A₂x₂입니다. 높이 차에 따른 압력 변화와 손실을 무시합니다.'
+  },
+  force: {
+    name:'힘과 가속도',
+    fields:[['수평 힘','N',0,40,1,12],['수레 질량','kg',1,20,1,4]],
+    theory:'수레는 정지 상태에서 출발합니다. 마찰이 없는 수평면에서 일정한 힘을 가하면 a = F/m, v = at, x = ½at²입니다.'
+  },
+  energy: {
+    name:'운동·위치에너지',
+    fields:[['물체 질량','kg',1,20,1,4],['출발 높이','m',1,30,1,10]],
+    theory:'바닥을 위치에너지의 기준으로 두고 정지 상태에서 떨어뜨립니다. 공기저항을 무시하면 위치에너지 mgh와 운동에너지 ½mv²의 합이 일정합니다. g = 9.81 m/s²입니다.'
+  }
+};
+const extra={
+ collision:{
+  name:'운동량 보존', question:'수레가 붙으면 움직임은 어디로 갈까요?',
+  guide:'재생한 뒤 충돌 순간을 지나 보세요. 충돌 방식을 바꿔 같은 순간의 두 수레와 전체 운동에너지를 비교하세요.',
+  fields:[['왼쪽 수레 질량','kg',1,5,1,1],['오른쪽 수레 질량','kg',1,5,1,1],['출발 속도','m/s',1,4,1,2],['충돌 방식','',0,1,1,0]],
+  theory:'운동량은 질량과 속도의 곱입니다. 오른쪽을 양의 방향으로 잡습니다. 수평 외력이 없으면 두 수레의 운동량 합은 일정합니다. 붙을 때 줄어든 운동에너지는 변형과 열 등으로 전환됩니다.',
+  model([m,n,u,stick],p){
+    const after=p>=0.5;
+    const v=after?(stick?m*u/(m+n):(m-n)*u/(m+n)):u;
+    const w=after?(stick?m*u/(m+n):2*m*u/(m+n)):0;
+    const t=(p-0.5)*2;
+    return {after,v,w,x:310+80*t*v,y:378+80*t*w,metrics:[['왼쪽 속도',v,'m/s'],['오른쪽 속도',w,'m/s'],['전체 운동량',(m*v+n*w),'kg·m/s'],['전체 운동에너지',(m*v*v+n*w*w)/2,'J']]};
+  }
+ },
+ spring:{
+  name:'훅의 법칙',question:'같은 힘으로 당기면 어느 용수철이 더 늘어날까요?',
+  guide:'재생하면 손으로 천천히 당기는 힘이 커집니다. 끝에서 뻣뻣함을 두 배로 바꿔 늘어난 길이를 비교하세요.',
+  fields:[['끝에서 당기는 힘','N',1,10,1,6],['용수철의 뻣뻣함','N/m',10,100,5,30]],
+  theory:'탄성 범위 안에서 천천히 당기면 당기는 힘과 용수철이 되돌아가려는 힘의 크기가 같습니다. 늘어난 길이 = 힘 ÷ 뻣뻣함입니다.',
+  model([force,k],p){const x=force*p/k;return {x,metrics:[['현재 힘',force*p,'N'],['늘어난 길이',100*x,'cm']]};}
+ },
+ lever:{
+  name:'모멘트의 평형',question:'가벼운 추로 무거운 추와 균형을 잡을 수 있을까요?',
+  guide:'금색 화살표는 추가 막대를 당기는 힘입니다. 아래 치수선은 받침점에서 각 힘의 작용선까지의 거리입니다. 오른쪽 추를 받침점 쪽으로 옮겨 균형을 바꿔 보세요.',
+  fields:[['왼쪽 추','kg',1,5,1,2],['왼쪽 핀 위치 (막대를 따라)','m',1,4,1,1],['오른쪽 추','kg',1,5,1,1],['오른쪽 핀 위치 (막대를 따라)','m',1,4,1,2]],
+  theory:'추는 연결핀을 수직 아래로 당깁니다. 돌림힘 = 하중(mg) × 받침점에서 하중 작용선까지의 수직거리입니다. 하중이 수직이면 이 거리는 수평거리입니다. 슬라이더는 막대를 따라 잰 거리이고, 그림의 치수는 기울기를 반영한 수평거리입니다. 막대 자체의 무게는 무시하며 기울기는 회전 방향을 보여줍니다.',
+  model([m,l,n,r],p){
+    const angle=Math.sign(n*r-m*l)*0.20*p;
+    const left=m*9.81*l*Math.cos(angle),right=n*9.81*r*Math.cos(angle);
+    return {angle,l,r,m,n,metrics:[['왼쪽 · 반시계',left,'N·m'],['오른쪽 · 시계',right,'N·m'],['합모멘트 (반시계 +)',left-right,'N·m']]};
+  }
+ },
+ float:{
+  name:'아르키메데스의 원리',question:'물을 채우면 이 블록이 바닥에서 뜰까요?',
+  guide:'재생해서 수조를 채워 보세요. 액체보다 밀도가 작은 블록은 떠오릅니다. 액체의 밀도를 높이면 얼마나 잠길까요?',
+  fields:[['블록 밀도','kg/m³',500,1400,50,800],['액체 밀도','kg/m³',800,1200,25,1000]],
+  theory:'밀도는 같은 부피에 들어 있는 질량입니다. 부력은 블록이 밀어낸 액체의 무게입니다. 물이 블록 밑으로 들어가는 수조에 액체를 천천히 채우며, 블록의 부피는 1 L입니다.',
+  model([solid,fluid],p){const depth=185*p,sub=Math.min(depth/75,solid/fluid,1);return {depth,sub,metrics:[['잠긴 비율',100*sub,'%'],['위로 미는 부력',9.81*fluid*0.001*sub,'N'],['블록 무게',9.81*solid*0.001,'N']]};}
+ },
+ pipe:{
+  name:'연속방정식과 베르누이',question:'좁은 관을 지나는 물은 어떻게 달라질까요?',
+  guide:'재생한 뒤 가운데 관을 좁혀 보세요. 물 입자의 속도와 위로 열린 두 관의 물기둥 높이를 비교하세요.',
+  fields:[['가운데 관 지름','cm',3,8,0.5,4],['초당 흐르는 물','L/s',0.5,2,0.1,1]],
+  theory:'같은 시간에 같은 양의 물이 지나므로 좁은 곳에서 속도가 커집니다. 수평 관에서 마찰을 무시하면 그곳의 정압은 낮아집니다. 물기둥 높이는 정압을 나타냅니다.',
+  model([diam,q],p){const v=q/1000/(Math.PI*0.04**2),w=v*(8/diam)**2,drop=(w*w-v*v)/(2*9.81);return {v,w,diam,p,drop,metrics:[['넓은 곳 속도',v,'m/s'],['가운데 속도',w,'m/s'],['물기둥 높이 차',drop*100,'cm']]};}
+ }
+};
+Object.assign(experiments,extra);
+
+const get = id => document.getElementById(id);
+const ctx = get('scene').getContext('2d');
+const number = value => value.toLocaleString('ko-KR',{maximumFractionDigits:2});
+const storageKey = 'physics-lab-experiments-v1';
+let kind = 'pascal', values = [], fraction = 0, playing = false, previous = null;
+let records = [], localRecords = [], client = null, account = null;
+let accountVersion = 0, saving = false, authBusy = false;
+try { records = JSON.parse(localStorage.getItem(storageKey) || '[]'); } catch {}
+if (!Array.isArray(records)) records = [];
+function calculate(type, inputs, progress) {
+  if(extra[type]) return extra[type].model(inputs,progress);
+  const [a,b,c,d] = inputs;
+  if(type === 'pascal') {
+    return {pressure:10*a/b, output:a*c/b, travel:d*progress, rise:d*progress*b/c};
+  }
+  if(type === 'force') {
+    const time = 3*progress, acceleration = a/b;
+    return {time, acceleration, speed:acceleration*time, distance:0.5*acceleration*time*time};
+  }
+  const gravity = 9.81, time = Math.sqrt(2*b/gravity)*progress;
+  const height = Math.max(0,b*(1-progress*progress));
+  return {time, height, speed:gravity*time, kinetic:a*gravity*(b-height), potential:a*gravity*height, total:a*gravity*b};
+}
+// World axes: x along the track, y upward, z toward the viewer.
+const stage=get('scene'), camera={yaw:-0.32,pitch:0.28,zoom:1};
+let faces=[], annotations=[];
+const silver='#c1cbd3', aqua='#078e98', brass='#e6a448', water='#1688ae', dark='#354554';
+const difference=(a,b)=>a.map((n,i)=>n-b[i]);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit=v=>v.map(n=>n/(Math.hypot(...v)||1));
+function project([x,y,z]){
+  const {yaw,pitch,zoom}=camera;
+  const horizontal=x*Math.cos(yaw)-z*Math.sin(yaw);
+  const depth=x*Math.sin(yaw)+z*Math.cos(yaw);
+  const up=(y-1)*Math.cos(pitch)-depth*Math.sin(pitch);
+  const toward=(y-1)*Math.sin(pitch)+depth*Math.cos(pitch);
+  const framing=kind==='collision'?1.65:kind==='float'?1.2:1.05;
+  const scale=680*zoom*framing/(kind==='pascal'?14:14-toward);
+  const projectedDepth=kind==='pascal'?14-1/(0.08+toward*0.002):toward;
+  return [360+horizontal*scale,185-up*scale,projectedDepth];
+}
+function face(points,color,opacity=1){
+  const normal=unit(cross(difference(points[1],points[0]),difference(points[2],points[0])));
+  // Reflect the viewing direction into a simple two-softbox studio environment.
+  const view=[Math.sin(camera.yaw)*Math.cos(camera.pitch),Math.sin(camera.pitch),Math.cos(camera.yaw)*Math.cos(camera.pitch)];
+  const facing=normal.reduce((sum,n,i)=>sum+n*view[i],0);
+  const reflected=normal.map((n,i)=>2*facing*n-view[i]);
+  const metal=[silver,brass,aqua].includes(color);
+  const strip=Math.exp(-((reflected[1]-0.46)**2)/0.024);
+  const rim=Math.exp(-((reflected[0]+0.74)**2)/0.038);
+  const brightness=0.46+0.45*Math.abs(normal[1])+0.20*Math.abs(normal[0])+0.11*normal[2];
+  const rgb=[1,3,5].map((i,k)=>{
+    const base=parseInt(color.slice(i,i+2),16);
+    return Math.min(255,Math.round(base*brightness+(metal?1:0.22)*(strip*[112,124,134][k]+rim*[80,69,53][k])));
+  });
+  const corners=points.map(project);
+  faces.push({corners,depth:corners.reduce((s,p)=>s+p[2],0)/corners.length,rgb,opacity});
+}
+function box(x,y,z,w,h,d,color,angle=0,alpha=1){
+  const corners=[];
+  for(const k of [-1,1])for(const j of [-1,1])for(const i of [-1,1]){
+    const dx=i*w/2,dy=j*h/2;
+    corners.push([x+dx*Math.cos(angle)-dy*Math.sin(angle),y+dx*Math.sin(angle)+dy*Math.cos(angle),z+k*d/2]);
+  }
+  for(const indices of [[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]])face(indices.map(i=>corners[i]),color,alpha);
+}
+function tube(a,b,r,s,color,alpha=1,sides=28){
+  const axis=unit(difference(b,a));
+  if(!Math.hypot(...axis))return;
+  const u=unit(cross(axis,Math.abs(axis[1])<0.9?[0,1,0]:[1,0,0])),v=cross(axis,u);
+  const ring=(p,radius)=>Array.from({length:sides},(_,i)=>p.map((n,j)=>n+radius*(u[j]*Math.cos(2*Math.PI*i/sides)+v[j]*Math.sin(2*Math.PI*i/sides))));
+  const start=ring(a,r),end=ring(b,s);
+  face(start,color,alpha);face(end,color,alpha);
+  for(let i=0;i<sides;i++){const j=(i+1)%sides;face([start[i],start[j],end[j],end[i]],color,alpha);}
+}
+function cylinder(x,bottom,top,r,color,alpha=1){tube([x,bottom,0],[x,top,0],r,r,color,alpha);}
+function tag(text,position){annotations.push([text,project(position)]);}
+// Three chamfered rings soften the edges of the painted chassis.
+function chassis(x,y,width,height,depth,color){
+  const ring=(level,inset)=>{
+    const a=width/2-inset,b=depth/2-inset,c=0.075;
+    return [[-a+c,-b],[a-c,-b],[a,-b+c],[a,b-c],[a-c,b],[-a+c,b],[-a,b-c],[-a,-b+c]].map(([dx,z])=>[x+dx,level,z]);
+  };
+  const rings=[ring(y,0.045),ring(y+0.045,0),ring(y+height-0.045,0),ring(y+height,0.045)];
+  face(rings[0],color);face(rings[3],color);
+  for(let j=0;j<3;j++)for(let i=0;i<8;i++){
+    const n=(i+1)%8;face([rings[j][i],rings[j][n],rings[j+1][n],rings[j+1][i]],color);
+  }
+}
+function cart(x,c,name){
+  chassis(x,0.29,1.02,0.13,0.77,'#334455');
+  chassis(x,0.40,1.05,0.39,0.80,c);
+  cylinder(x,0.79,0.85,0.24,silver);cylinder(x,0.85,1.09,0.156,silver);
+  for(const dx of [-0.31,0.31])for(const sign of [-1,1]){
+    const axle=(z)=>[x+dx,0.24,sign*z];
+    tube(axle(0.33),axle(0.47),0.205,0.205,'#252e35');
+    tube(axle(0.47),axle(0.485),0.166,0.157,silver);
+    tube(axle(0.485),axle(0.496),0.112,0.112,'#485361');
+    tube(axle(0.496),axle(0.507),0.055,0.051,silver);
+  }
+  tag(name,[x,1.37,0]);
+}
+// Fit projected geometry in logical canvas coordinates before rasterization.
+function fitScene(){
+  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+  function include(x,y){
+    left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+  }
+  if(kind==='pascal'){
+    // A constant envelope includes both full strokes, arrows and labels.
+    // Reframe when the user rotates the camera, never when a piston moves.
+    for(const x of [-3.95,3.95])for(const y of [-0.3,5.85])for(const z of [-1.58,1.58]){
+      const point=project([x,y,z]);include(point[0],point[1]);
+    }
+  }else{
+    for(const face of faces)for(const [x,y] of face.corners)include(x,y);
+    for(const [,point] of annotations)include(point[0],point[1]);
+  }
+  const scale=Math.min(1,632/Math.max(1,right-left),274/Math.max(1,bottom-top));
+  const dx=Math.max(44-left*scale,Math.min(676-right*scale,360*(1-scale)));
+  const dy=Math.max(43-top*scale,Math.min(317-bottom*scale,180*(1-scale)));
+  function fit(p){p[0]=p[0]*scale+dx;p[1]=p[1]*scale+dy;}
+  for(const face of faces)face.corners.forEach(fit);
+  for(const [,p] of annotations)fit(p);
+}
+let pixels,depthBuffer,packedPixels,studioBackdrop;
+function rasterize(a,b,c,color,alpha,width,height){
+  const sx=width/720,sy=height/360;
+  const ax=a[0]*sx,ay=a[1]*sy,bx=b[0]*sx,by=b[1]*sy,cx=c[0]*sx,cy=c[1]*sy;
+  const area=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
+  if(Math.abs(area)<0.001)return;
+  const minX=Math.max(0,Math.floor(Math.min(ax,bx,cx))),maxX=Math.min(width-1,Math.ceil(Math.max(ax,bx,cx)));
+  const minY=Math.max(0,Math.floor(Math.min(ay,by,cy))),maxY=Math.min(height-1,Math.ceil(Math.max(ay,by,cy)));
+  const da=1/(14-a[2]),db=1/(14-b[2]),dc=1/(14-c[2]);
+  const stepA=(by-cy)/area,stepB=(cy-ay)/area;
+  const packed=(0xff000000|color[2]<<16|color[1]<<8|color[0])>>>0;
+  for(let y=minY;y<=maxY;y++){
+    const dy=y+0.5-cy,dx=minX+0.5-cx;
+    let u=stepA*dx+(cx-bx)*dy/area,v=stepB*dx+(ax-cx)*dy/area;
+    for(let i=y*width+minX,end=y*width+maxX;i<=end;i++,u+=stepA,v+=stepB){
+      const w=1-u-v;
+      if(Math.min(u,v,w)<-1e-8)continue;
+      const depth=u*da+v*db+w*dc;
+      if(depth<=depthBuffer[i])continue;
+      if(alpha===1){depthBuffer[i]=depth;packedPixels[i]=packed;}
+      else{for(let channel=0;channel<3;channel++){
+        const j=i*4+channel;pixels.data[j]+=alpha*(color[channel]-pixels.data[j]);
+      }}
+    }
+  }
+}
+function paintScene(width,height){
+  if(!pixels||pixels.width!==width||pixels.height!==height){
+    pixels=ctx.createImageData(width,height);depthBuffer=new Float32Array(width*height);
+    packedPixels=new Uint32Array(pixels.data.buffer);
+    studioBackdrop=new Uint32Array(width*height);
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      const glow=Math.exp(-4*((x/width-0.53)**2+(y/height-0.73)**2));
+      const r=5+Math.round(23*glow),g=15+Math.round(29*glow),b=34+Math.round(26*glow);
+      studioBackdrop[y*width+x]=(0xff000000|b<<16|g<<8|r)>>>0;
+    }
+  }
+  depthBuffer.fill(0);packedPixels.set(studioBackdrop);
+  const transparent=[];
+  function paint(f){for(let i=1;i<f.corners.length-1;i++)rasterize(f.corners[0],f.corners[i],f.corners[i+1],f.rgb,f.opacity,width,height);}
+  for(const f of faces){if(f.opacity===1)paint(f);else transparent.push(f);}
+  transparent.sort((a,b)=>a.depth-b.depth).forEach(paint);
+  ctx.putImageData(pixels,0,0);
+}
+
+function downArrow(x,tip,z,length,color){
+  const head=Math.min(0.24,length*0.4);
+  tube([x,tip+length,z],[x,tip+head,z],0.055,0.055,color);
+  tube([x,tip+head,z],[x,tip,z],0.14,0,color);
+}
+function hydraulicRig(r){
+  const ratio=values[1]/values[2],scale=Math.min(0.13,1/(values[3]*ratio));
+  const pipeY=0.44;
+  // Both rods share a sealed fluid volume below their piston faces.
+  tube([-2.1,pipeY,0],[2.1,pipeY,0],0.22,0.22,'#a4d8e0',0.23);
+  tube([-2.1,pipeY,0],[2.1,pipeY,0],0.174,0.174,water);
+  for(const x of [-1.4,1.4])tube([x-0.09,pipeY,0],[x+0.09,pipeY,0],0.26,0.26,silver);
+  for(const [x,y,area,input] of [[-2.1,2.15-r.travel*scale,values[1],true],[2.1,2.15+r.rise*scale,values[2],false]]){
+    const rad=0.15*Math.sqrt(area),lid=input?2.58:3.48;
+    cylinder(x,0.09,0.32,rad+0.13,dark);
+    cylinder(x,0.32,y,rad,water);
+    cylinder(x,0.32,lid,rad+0.055,'#b6e7ef',0.12);
+    // Tie rods and collars belong to the barrel, independently of fluid level.
+    cylinder(x,0.26,0.37,rad+0.095,silver);
+    for(let i=0;i<4;i++){
+      const angle=Math.PI*(i/2+0.25),radius=rad+0.09;
+      const px=x+radius*Math.cos(angle),pz=radius*Math.sin(angle);
+      tube([px,0.31,pz],[px,lid+0.10,pz],0.031,0.031,silver,1,12);
+      tube([px,lid+0.08,pz],[px,lid+0.15,pz],0.065,0.065,brass,1,6);
+    }
+    cylinder(x,y,y+0.19,rad,silver);
+    cylinder(x,y+0.035,y+0.09,rad+0.013,'#17232b');
+    cylinder(x,y+0.15,y+0.18,rad+0.013,'#17232b');
+    const plate=y+(input?1.93:1.65);
+    cylinder(x,y+0.19,plate,0.115,silver);
+    cylinder(x,lid,lid+0.09,rad+0.09,dark);cylinder(x,lid+0.09,lid+0.13,0.16,silver);
+    cylinder(x,plate,plate+0.11,rad*0.72,brass);
+    if(input)downArrow(x,plate+0.14,0,0.56,brass);
+    else {tube([x,plate+0.11,0],[x,plate+0.50,0],0.05,0.05,aqua);tube([x,plate+0.50,0],[x,plate+0.73,0],0.14,0,aqua);}
+    tag(input?'입력 힘 ↓':'출력 힘 ↑',[x,plate+0.97,0]);
+  }
+  tag('밀폐된 연결관',[0,0.12,0.60]);
+}
+function dropTower(r){
+  const top=4.3,zero=0.54,railX=-1.72,ballX=-0.93,h=r.height/values[1];
+  box(-1.2,0.10,0,2.38,0.25,1.58,dark);
+  for(const z of [-0.49,0.49])tube([railX,0.22,z],[railX,top+0.58,z],0.074,0.074,silver);
+  box(-1.28,top+0.61,0,1.45,0.18,1.25,aqua);
+  cylinder(ballX,0.23,0.29,0.57,silver);
+  box(railX,2.43,-0.44,0.25,4.0,0.10,dark);
+  for(let i=0;i<=10;i++){
+    const y=zero+(top-zero)*i/10;
+    box(railX+0.13,y,-0.36,i%5===0?0.40:0.21,0.025,0.04,silver);
+  }
+  const y=zero+(top-zero)*h,radius=0.25;
+  for(let i=0;i<18;i++){
+    const a=-Math.PI/2+i*Math.PI/18,b=a+Math.PI/18;
+    tube([ballX,y+radius*Math.sin(a),0],[ballX,y+radius*Math.sin(b),0],radius*Math.cos(a),radius*Math.cos(b),brass,1,30);
+  }
+  for(let i=1;i<=5;i++){
+    const t=fraction-i*0.060;
+    if(t<=0)break;
+    const previousY=zero+(top-zero)*(1-t*t);
+    if(previousY-y>radius+0.08)tube([ballX,previousY-0.033,0],[ballX,previousY+0.033,0],0.052,0.052,'#ffcb87');
+  }
+  tag(number(r.height)+' m',[ballX+0.57,y+0.11,0]);
+  for(const [x,value,color,name] of [[1.6,r.potential,aqua,'위치'],[2.85,r.kinetic,brass,'운동']]){
+    const fill=3.15*value/r.total;
+    cylinder(x,0.04,0.23,0.44,dark);
+    cylinder(x,0.23,3.38,0.37,'#bddde8',0.09);
+    if(fill>0.0001)cylinder(x,0.23,0.23+fill,0.33,color);
+    cylinder(x,3.38,3.44,0.39,silver);
+    tag(name+' '+Math.round(value/r.total*100)+'%',[x,3.81,0]);
+  }
+}
+function loadBench(r){
+  const pivot=2.18,a=-r.angle,dimY=0.22,z=0.67;
+  box(0,0.13,0,1.3,0.28,1.16,dark);
+  tube([0,0.25,0],[0,pivot,0],0.40,0.18,silver);
+  tube([0,pivot,-0.49],[0,pivot,0.50],0.20,0.20,brass);
+  box(0,pivot,0,9,0.18,0.59,aqua,a);
+  for(const [length,m,color] of [[-r.l,r.m,brass],[r.r,r.n,aqua]]){
+    const x=length*Math.cos(a),y=pivot+length*Math.sin(a);
+    tube([x,y,-0.37],[x,y,0.37],0.105,0.105,silver);
+    tube([x,y-0.04,0],[x,y-0.45,0],0.037,0.037,silver);
+    const weightHeight=0.21+0.07*m;
+    cylinder(x,y-0.45-weightHeight,y-0.45,0.25+0.015*m,color);
+    downArrow(x,y+0.11,0,0.55+0.13*m,brass);
+    tag(number(m*9.81)+' N ↓',[x,y+0.96+0.13*m,0]);
+    // Witness lines transfer the load point to the dimension plane.
+    for(let yy=dimY;yy<y-0.15;yy+=0.23)tube([x,yy,z],[x,yy+0.11,z],0.016,0.016,silver,1,6);
+    tube([0,dimY,z],[x,dimY,z],0.021,0.021,'#86e1db');
+    for(const xx of [0,x])tube([xx,dimY-0.12,z],[xx,dimY+0.12,z],0.021,0.021,silver);
+    tag(number(Math.abs(x))+' m',[x/2,dimY-0.15,z+0.20]);
+  }
+}
+
+function draw(r){
+  faces=[];annotations=[];
+  const onTrack=kind==='collision'||kind==='force';
+  const span=kind==='collision'?Math.max(6.8,...[0,1].map(t=>{const end=calculate(kind,values,t);return 1.5+2*Math.max(Math.abs((end.x-310)*0.012-0.525),Math.abs((end.y-378)*0.012+0.525));})):({float:7,pascal:7.8,energy:7.2,lever:9.6}[kind]||11.8);
+  const trackLength=kind==='collision'?Math.max(6.8,span):span;
+  box(0,-0.17,0,trackLength,0.20,onTrack?1.95:3.1,dark);
+  if(onTrack){
+    for(const z of [-0.4,0.4])box(0,-0.018,z,trackLength,0.10,0.17,silver);
+    box(0,-0.12,0.98,trackLength,0.045,0.02,silver);
+  }
+  if(kind==='collision'){
+    cart(-0.525+(r.x-310)*0.012,aqua,'수레 A');cart(0.525+(r.y-378)*0.012,brass,'수레 B');
+  }else if(kind==='force'){
+    const x=-4.8+9.5*r.distance/180;cart(x,aqua,'수레');
+    if(values[0]){const end=x+0.7+values[0]/40;tube([x,0.7,0],[end,0.7,0],0.055,0.055,brass);tube([end,0.7,0],[end+0.32,0.7,0],0.15,0,brass);}
+  }else if(kind==='pascal'){
+    hydraulicRig(r);
+  }else if(kind==='energy'){
+    dropTower(r);
+  }else if(kind==='spring'){
+    const end=0.3+4*r.x;box(-4,1.1,0,0.24,2.3,1.5,silver);box(-4,0.08,0,1.05,0.17,1.9,dark);
+    let last=[-3.88,1.35,0.37];
+    for(let i=1;i<=96;i++){const t=i/96,angle=t*16*Math.PI;
+      const next=[-3.88+(end+3.88)*t,1.35+0.37*Math.sin(angle),0.37*Math.cos(angle)];
+      tube(last,next,0.087,0.087,silver,1,12);last=next;}
+    box(end+0.15,1.35,0,0.23,1.1,1,brass);tag('당기는 끝',[end,2.28,0]);
+  }else if(kind==='lever'){
+    loadBench(r);
+  }else if(kind==='float'){
+    const depth=r.depth/60,side=1.25;
+    const bottom=Math.max(0,depth-side*r.sub);
+    box(0,bottom+side/2,0,side,side,side,'#ce9251');
+    // Wavy narrow grain bands on the two long-grain faces.
+    for(const sign of [-1,1])for(let i=0;i<15;i++){
+      const z=sign*(side/2+0.002),yy=bottom+0.05+i*0.08;
+      const grain=(j)=>yy+0.015*Math.sin(j*0.66+i)+0.008*Math.cos(i*3+j);
+      for(let j=0;j<10;j++){
+        const x=side*(j/10-0.5),end=x+side/10;
+        face([[x,grain(j),z],[end,grain(j+1),z],[end,grain(j+1)+0.009,z],[x,grain(j)+0.009,z]],'#956239');
+      }
+    }
+    box(0,1.65,0,6.04,3.3,2.48,'#a9e2eb',0,0.055);
+    for(const z of [-1.24,1.24])box(0,3.30,z,6.05,0.025,0.025,silver);
+    for(const x of [-3,3])box(x,3.30,0,0.025,0.025,2.48,silver);
+    if(depth>0){
+      box(0,depth/2,0,6,depth,2.45,water,0,0.24);
+      for(const z of [-1.22,1.22])box(0,depth,z,5.98,0.015,0.015,'#7bdee5',0,0.80);
+    }
+    for(const x of [-3,3])for(const z of [-1.23,1.23])tube([x,0,z],[x,3.3,z],0.019,0.019,silver);
+    tag('블록',[0,bottom+side+0.35,0]);
+  }else if(kind==='pipe'){
+    const small=r.diam/8*0.75,profile=[[-5,0.75],[-2.2,0.75],[-1.2,small],[1.2,small],[2.2,0.75],[5,0.75]];
+    for(let i=1;i<profile.length;i++){const [x,a]=profile[i-1],[y,b]=profile[i];tube([x,1,0],[y,1,0],a,b,water,0.26);}
+    for(const [x,top] of [[-3.4,3.6],[0,3.6-4*r.drop]]){
+      cylinder(x,1,top,0.12,aqua);cylinder(x,top,3.85,0.13,silver,0.15);}
+    for(const [x,len,v] of [[-5,2.8,r.v],[-1.2,2.4,r.w],[2.2,2.8,r.v]]){
+      for(let i=0;i<4;i++){const pos=x+(i*len/4+r.p*4*v)%len;box(pos,1,0,0.12,0.10,0.10,brass);}}
+    tag('넓은 관',[-3.4,4.15,0]);tag('가운데 관',[0,4.15,0]);
+  }
+  fitScene();
+  const resolution=Math.min(3,Math.max(1.5,window.devicePixelRatio||1));
+  const width=Math.max(1,Math.round(stage.clientWidth*resolution)),height=Math.round(width/2);
+  if(stage.width!==width||stage.height!==height){stage.width=width;stage.height=height;}
+  ctx.setTransform(width/720,0,0,height/360,0,0);
+  paintScene(width,height);
+  ctx.font='bold 18px system-ui';ctx.textAlign='center';
+  const labels=[];
+  for(const [name,point] of annotations){const w=ctx.measureText(name).width;
+    const x=Math.max(w/2+6,Math.min(714-w/2,point[0]));let y=point[1];
+    for(const other of labels)if(Math.abs(x-other.x)<(w+other.w)/2+12 && Math.abs(y-other.y)<27)y=other.y+27;
+    labels.push({x,y,w});
+    ctx.fillStyle='#0e1b2be8';ctx.fillRect(x-w/2-5,y-20,w+10,25);ctx.fillStyle='#eef9ff';ctx.fillText(name,x,y);}
+}
+function changeZoom(factor){camera.zoom=Math.max(0.55,Math.min(2,camera.zoom*factor));render();}
+let drag=null;
+stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};};
+stage.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  camera.yaw+=(e.clientX-drag.x)*0.009;
+  camera.pitch=Math.max(-0.25,Math.min(1.25,camera.pitch+(e.clientY-drag.y)*0.008));
+  drag.x=e.clientX;drag.y=e.clientY;render();
+};
+stage.onlostpointercapture=()=>{drag=null;};
+stage.onwheel=e=>{e.preventDefault();changeZoom(e.deltaY<0?1.1:1/1.1);};
+get('zoomIn').onclick=()=>changeZoom(1.2);
+get('zoomOut').onclick=()=>changeZoom(1/1.2);
+get('homeView').onclick=()=>{Object.assign(camera,{yaw:-0.32,pitch:0.28,zoom:1});render();};
+window.addEventListener('resize',()=>render());
+const lessons={
+  pascal:{
+    why:'밀폐된 액체를 누르면 압력의 변화가 반대쪽에도 전달됩니다. 같은 압력이 더 넓은 피스톤을 밀면 더 큰 힘이 생깁니다.',
+    rule:'출력 힘 = 입력 힘 × 면적 비', symbols:'F₂ = F₁ × (A₂ / A₁)　·　면적 비는 출력 면적 ÷ 입력 면적입니다.',
+    worked:([force,a,b],r)=>number(force)+' N × ('+number(b)+' cm² ÷ '+number(a)+' cm²) = '+number(r.output)+' N'
+  },
+  force:{
+    why:'같은 수레를 더 세게 밀면 속도가 더 빨리 증가합니다. 같은 힘으로 밀 때는 무거운 수레의 속도가 더 천천히 증가합니다.',
+    rule:'가속도 = 알짜힘 ÷ 질량',symbols:'a = F / m　·　가속도는 1초 동안 속도가 얼마나 변하는지를 나타냅니다.',
+    worked:([f,m],r)=>number(f)+' N ÷ '+number(m)+' kg ≈ '+number(r.acceleration)+' m/s²'
+  },
+  energy:{
+    why:'구슬이 떨어지면 높이 때문에 가진 에너지가 움직임의 에너지로 바뀝니다. 공기저항을 무시하면 두 에너지의 합은 일정합니다.',
+    rule:'위치에너지 + 운동에너지 = 일정',symbols:'위치에너지 = 질량 × 중력가속도 × 높이 (mgh)　·　운동에너지 = ½ × 질량 × 속력² (½mv²)',
+    worked:([m],r)=>'위치　'+m+' × 9.81 × '+number(r.height)+' ≈ '+number(r.potential)+' J\n운동　½ × '+m+' × '+number(r.speed)+'² ≈ '+number(r.kinetic)+' J\n두 에너지의 합　'+number(r.total)+' J'
+  },
+  collision:{
+    why:'수레가 서로 밀면 한쪽이 잃은 운동량을 다른 쪽이 얻습니다. 바깥에서 수평으로 미는 힘이 없으면 충돌 전후의 전체 운동량은 같습니다.',
+    rule:'전체 운동량 = 두 수레의 운동량 합',symbols:'p = m₁v₁ + m₂v₂　·　각 수레의 운동량은 질량 × 속도입니다. 왼쪽으로 움직이면 속도에 마이너스를 붙입니다.',
+    worked:([m,n,u],r)=>'충돌 전　'+m+' × '+u+' + '+n+' × 0 = '+number(m*u)+' kg·m/s\n현재　'+m+' × ('+number(r.v)+') + '+n+' × ('+number(r.w)+') ≈ '+number(m*r.v+n*r.w)+' kg·m/s'
+  },
+  spring:{
+    why:'용수철을 천천히 당기면 당기는 힘에 비례해 늘어납니다. 같은 힘이라면 뻣뻣한 용수철일수록 덜 늘어납니다.',
+    rule:'늘어난 길이 = 당기는 힘 ÷ 뻣뻣함',symbols:'x = F / k　·　k는 용수철 상수이며 단위는 N/m입니다. 탄성 범위 안에서 성립합니다.',
+    worked:([f,k],r)=>number(f*fraction)+' N ÷ '+k+' N/m ≈ '+number(r.x*100)+' cm'
+  },
+  lever:{
+    why:'받침점에서 멀리 떨어진 곳을 누를수록 같은 힘으로도 더 쉽게 돌릴 수 있습니다. 양쪽이 서로 반대 방향으로 돌리려는 효과가 같으면 평형입니다.',
+    rule:'돌림힘 = 하중 × 수직거리',symbols:'M = F × d　·　여기서 d는 받침점에서 힘의 작용선까지의 최단거리입니다. 아래로 당기는 추에서는 수평거리입니다.',
+    worked:(_,r)=>'왼쪽　'+number(r.m*9.81)+' N × '+number(r.l*Math.cos(r.angle))+' m ≈ '+number(r.metrics[0][1])+' N·m\n오른쪽　'+number(r.n*9.81)+' N × '+number(r.r*Math.cos(r.angle))+' m ≈ '+number(r.metrics[1][1])+' N·m'
+  },
+  float:{
+    why:'물에 잠긴 블록은 자기 자리를 차지하던 액체를 밀어냅니다. 액체는 밀려난 액체의 무게만큼 블록을 위로 밀어 줍니다.',
+    rule:'부력 = 밀어낸 액체의 무게',symbols:'부력 = 액체 밀도 × 잠긴 부피 × 중력가속도 (ρVg)　·　블록 전체 부피는 1 L입니다.',
+    worked:([,density],r)=>density+' kg/m³ × '+(r.sub*0.001).toFixed(6)+' m³ × 9.81 m/s² ≈ '+number(r.metrics[1][1])+' N'
+  },
+  pipe:{
+    why:'같은 시간에 같은 양의 물이 지나려면 좁은 구간에서는 더 빨리 흘러야 합니다. 수평 관에서 마찰을 무시하면 그곳의 압력이 낮아져 물기둥도 낮아집니다.',
+    rule:'유속 = 유량 ÷ 단면적',symbols:'v = Q / A　·　수평 관에서 두 지점의 물기둥 높이 차는 (좁은 곳 속력² − 넓은 곳 속력²) ÷ (2g)입니다.',
+    worked:([d,q],r)=>'가운데 유속　'+(q/1000).toFixed(4)+' m³/s ÷ '+(Math.PI*(d/200)**2).toFixed(6)+' m² ≈ '+number(r.w)+' m/s\n물기둥 높이 차　('+number(r.w)+'² − '+number(r.v)+'²) ÷ (2 × 9.81) ≈ '+number(r.drop*100)+' cm'
+  }
+};
+
+function render() {
+  const result=calculate(kind,values,fraction);
+  get('substitution').textContent=lessons[kind].worked(values,result);
+  const metrics=result.metrics || (kind==='pascal'
+    ? [['전달된 압력 증가',result.pressure,'kPa'],['출력 힘',result.output,'N'],['입력 이동',result.travel,'cm'],['출력 이동',result.rise,'cm']]
+    : kind==='force'
+      ? [['가속도',result.acceleration,'m/s²'],['속도',result.speed,'m/s'],['이동 거리',result.distance,'m']]
+      : [['경과 시간',result.time,'s'],['낙하 속력',result.speed,'m/s'],['높이',result.height,'m'],['위치에너지',result.potential,'J'],['운동에너지',result.kinetic,'J'],['역학적 에너지',result.total,'J']]);
+  get('metrics').innerHTML=metrics.map(([title,value,unit])=>'<div class="metric">'+title+'<strong>'+number(value)+' '+unit+'</strong></div>').join('');
+  get('seek').value=Math.round(fraction*1000);
+  get('progress').textContent=Math.round(fraction*100)+'%';
+  get('play').textContent=playing?'일시정지':fraction===1?'다시 재생':'재생';
+  const reading=get('reading');
+  reading.hidden=!['pascal','energy','lever'].includes(kind);
+  if(kind==='pascal')reading.textContent='양쪽에서 이동한 액체 부피는 각각 '+number(values[1]*result.travel)+' cm³입니다. 입력 피스톤이 밀어낸 만큼 출력 피스톤이 올라갑니다.';
+  if(kind==='energy')reading.textContent='위치에너지 '+number(result.potential)+' J + 운동에너지 '+number(result.kinetic)+' J ≈ '+number(result.total)+' J. 바닥에 닿기 직전까지 합은 일정합니다.';
+  if(kind==='lever')reading.textContent='왼쪽 '+number(result.m*9.81)+' N × '+number(result.l*Math.cos(result.angle))+' m, 오른쪽 '+number(result.n*9.81)+' N × '+number(result.r*Math.cos(result.angle))+' m. '+(result.m*result.l===result.n*result.r?'두 돌림힘이 같아 평형입니다.':result.m*result.l>result.n*result.r?'왼쪽이 내려갑니다.':'오른쪽이 내려갑니다.');
+  draw(result);
+}
+function select(type,preset) {
+  kind=type;
+  const lesson=lessons[type];
+  get('principle').textContent=lesson.why;
+  get('rule').textContent=lesson.rule;
+  get('symbols').textContent=lesson.symbols;
+  get('energySteps').hidden=type!=='energy';
+  fraction=0;
+  playing=false;
+  previous=null;
+  const experiment=experiments[type];
+  values=experiment.fields.map((field,index)=>preset?.[index] ?? field[5]);
+  get('title').textContent=experiment.question || {pascal:'작은 힘으로 큰 피스톤을 밀 수 있을까요?',force:'같은 힘으로 빈 수레와 무거운 수레를 밀면?',energy:'떨어지는 물체는 어디에서 속도를 얻을까요?'}[type];
+  get('guide').textContent=experiment.guide || {pascal:'은색 세로 기둥과 양 끝 덮개가 고정된 외통입니다. 재생하면서 오른쪽 피스톤의 검은 밀봉 링이 외통 안에서 얼마나 올라가는지 살펴보세요.',force:'재생한 뒤 진행바를 끝에 두고 질량을 두 배로 늘려 보세요. 같은 시간 동안 이동한 거리를 비교하세요.',energy:'자유낙하 타워에서 황동 구슬을 놓아 보세요. 점은 같은 시간 간격의 이전 위치입니다. 떨어질수록 간격이 넓어지고, 청록색 위치에너지가 금색 운동에너지로 옮겨갑니다.'}[type];
+  get('theory').textContent=experiment.theory+' 모형의 거리와 재생 속도는 화면에 맞춰 표시합니다.';
+  get('status').textContent='';
+  for(const button of get('tabs').children) button.setAttribute('aria-pressed',String(button.dataset.kind===type));
+  get('controls').replaceChildren(...experiment.fields.map(([name,unit,min,max,step],index)=>{
+    const row=document.createElement('label'), output=document.createElement('output'), slider=document.createElement('input');
+    const display=()=>type==='collision' && index===3 ? ['튕기기','붙기'][values[index]] : values[index]+' '+unit;
+    output.textContent=display();
+    Object.assign(slider,{type:'range',min,max,step,value:values[index]});
+    slider.setAttribute('aria-label',name+' ('+unit+')');
+    slider.oninput=()=>{
+      values[index]=slider.valueAsNumber;
+      output.textContent=display();
+      render();
+    };
+    row.append(name,output,slider);
+    return row;
+  }));
+  render();
+}
+function showRecords() {
+  const empty=document.createElement('li');
+  empty.textContent='저장한 실험이 없습니다.';
+  get('records').replaceChildren(...(records.length ? records.map(record=>{
+    const row=document.createElement('li'), button=document.createElement('button');
+    const experiment=experiments[record.kind];
+    button.textContent=experiment.name+' · '+record.values.map((value,index)=>record.kind==='collision' && index===3 ? ['튕기기','붙기'][value] : (value+' '+experiment.fields[index][1]).trim()).join(' / ');
+    button.onclick=()=>{
+      select(record.kind,record.values);
+      fraction=record.fraction;
+      render();
+      get('status').textContent='저장한 실험을 불러왔습니다.';
+    };
+    row.append(button);
+    return row;
+  }) : [empty]));
+}
+for(const [type,experiment] of Object.entries(experiments)) {
+  const button=document.createElement('button');
+  button.textContent=experiment.name;
+  button.dataset.kind=type;
+  button.onclick=()=>select(type);
+  get('tabs').append(button);
+}
+get('play').onclick=()=>{
+  if(fraction===1) fraction=0;
+  playing=!playing;
+  previous=null;
+  render();
+};
+get('reset').onclick=()=>{playing=false;fraction=0;previous=null;render();};
+get('seek').oninput=()=>{playing=false;previous=null;fraction=get('seek').valueAsNumber/1000;render();};
+const table = 'physics_experiment_saves';
+
+async function refreshCloudRecords(version) {
+  const { data, error } = await client.from(table).select('kind,values,fraction')
+    .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(12);
+  if (version !== accountVersion) return;
+  if (error) {
+    get('status').textContent='계정에 저장한 실험을 불러오지 못했습니다.';
+    return;
+  }
+  records=data.filter(validRecord);
+  showRecords();
+}
+
+function showAccount(session) {
+  const next=session?.user ?? null;
+  get('account-form').hidden=Boolean(next);
+  get('signed-in').hidden=!next;
+  get('account-email').textContent=next?.email ?? '';
+  if (next?.id === account?.id) return;
+  account=next;
+  const version=++accountVersion;
+  get('status').textContent='';
+  get('record-scope').textContent=account
+    ? '내 계정에 저장한 최근 실험 12개'
+    : '이 브라우저에 저장한 최근 실험 12개';
+  records=account ? [] : localRecords;
+  showRecords();
+  if (account) setTimeout(()=>{if(version===accountVersion) void refreshCloudRecords(version);},0);
+}
+
+function authMessage(message) {
+  get('account-status').textContent=message;
+}
+
+async function runAuth(action) {
+  if (authBusy) return;
+  authBusy=true;
+  const buttons=get('account').querySelectorAll('button');
+  buttons.forEach(button=>button.disabled=true);
+  authMessage('');
+  try {
+    await action();
+  } catch {
+    authMessage('계정 요청을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+  } finally {
+    authBusy=false;
+    buttons.forEach(button=>button.disabled=false);
+  }
+}
+
+async function initializeAccount() {
+  try {
+    client=await createExperimentAccount();
+    if (!client) return;
+    get('account').hidden=false;
+    client.auth.onAuthStateChange((_event,session)=>showAccount(session));
+  } catch {
+    get('account').hidden=false;
+    authMessage('계정 기능에 연결하지 못했습니다. 페이지를 새로고침해 주세요.');
+  }
+}
+
+get('account-form').onsubmit=event=>{
+  event.preventDefault();
+  const form=event.currentTarget;
+  const signup=event.submitter?.value==='signup';
+  const credentials={email:form.elements.email.value.trim(),password:form.elements.password.value};
+  void runAuth(async ()=>{
+    const {data,error}=signup
+      ? await client.auth.signUp(credentials)
+      : await client.auth.signInWithPassword(credentials);
+    if (error) {
+      const messages={
+        invalid_credentials:'이메일과 비밀번호를 확인해 주세요.',
+        email_not_confirmed:'이메일의 확인 링크를 먼저 눌러 주세요.',
+        weak_password:'Supabase 프로젝트의 비밀번호 조건에 맞춰 다시 입력해 주세요.',
+        over_email_send_rate_limit:'메일 발송 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.'
+      };
+      authMessage(messages[error.code] ?? '계정 요청을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      return;
+    }
+    form.reset();
+    if (signup && !data.session) authMessage('가입 확인 메일이 도착하면 링크를 눌러 주세요.');
+  });
+};
+
+get('logout').onclick=()=>void runAuth(async ()=>{
+  const {error}=await client.auth.signOut({scope:'local'});
+  if (error) throw error;
+  authMessage('로그아웃했습니다.');
+});
+
+get('save').onclick=async ()=>{
+  if (saving) return;
+  const record={kind,values:[...values],fraction};
+  if (!account) {
+    const updated=[record,...localRecords].slice(0,12);
+    try {
+      localStorage.setItem(storageKey,JSON.stringify(updated));
+      localRecords=records=updated;
+      showRecords();
+      get('status').textContent='이 브라우저에 저장했습니다.';
+    } catch {
+      get('status').textContent='브라우저에서 저장을 허용하는지 확인하세요.';
+    }
+    return;
+  }
+  const version=accountVersion;
+  saving=get('save').disabled=true;
+  try {
+    const {error}=await client.from(table).insert({...record,user_id:account.id});
+    if (error) throw error;
+    if (version === accountVersion) {
+      get('status').textContent='내 계정에 저장했습니다.';
+      await refreshCloudRecords(version);
+    }
+  } catch {
+    if (version === accountVersion) get('status').textContent='실험을 계정에 저장하지 못했습니다. 다시 시도해 주세요.';
+  } finally {
+    saving=get('save').disabled=false;
+  }
+};
+function animate(now) {
+  if(playing) {
+    if(previous!==null) fraction=Math.min(1,fraction+(now-previous)/4500);
+    previous=now;
+    if(fraction===1) playing=false;
+    render();
+  }
+  requestAnimationFrame(animate);
+}
+function validRecord(record) {
+  return record && Object.hasOwn(experiments,record.kind)
+  && Array.isArray(record.values) && record.values.length===experiments[record.kind].fields.length
+  && record.values.every((value,index)=>{
+    const [, ,min,max]=experiments[record.kind].fields[index];
+    return Number.isFinite(value) && value>=min && value<=max && (record.kind!=='collision' || index!==3 || Number.isInteger(value));
+  }) && Number.isFinite(record.fraction) && record.fraction>=0 && record.fraction<=1;
+}
+localRecords=records=records.filter(validRecord);
+for(const button of get('energySteps').children){
+  button.onclick=()=>{playing=false;previous=null;fraction=Math.sqrt(1-Number(button.dataset.height));render();};
+}
+select('pascal');
+showRecords();
+void initializeAccount();
+requestAnimationFrame(animate);
+</script>
+</html>
